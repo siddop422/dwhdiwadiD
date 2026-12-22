@@ -1,0 +1,72 @@
+name: Windows EXE Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: windows-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Configure MSVC
+        uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Build Windows application
+        shell: cmd
+        run: |
+          if not exist build mkdir build
+          if not exist dist mkdir dist
+          cl /nologo /std:c++20 /O2 /EHsc /W4 /DUNICODE /D_UNICODE main.cpp simulation.cpp /link /SUBSYSTEM:WINDOWS /OUT:dist\GAXLT.exe gdiplus.lib
+          if errorlevel 1 exit /b 1
+
+      - name: Build and run simulation tests
+        shell: cmd
+        run: |
+          cl /nologo /std:c++20 /O2 /EHsc /W4 simulation.cpp simulation_tests.cpp /Fe:dist\GAXLT-tests.exe
+          if errorlevel 1 exit /b 1
+          dist\GAXLT-tests.exe
+          if errorlevel 1 exit /b 1
+
+      - name: Package portable Windows build
+        shell: pwsh
+        run: |
+          @'
+          GAXLT - Galactic Gravity Lab
+          ============================
+
+          Run GAXLT.exe on Windows 10 or Windows 11 (64-bit).
+
+          Controls:
+          - Space: pause or resume
+          - R: reset the galaxy
+          - T: toggle star trails
+          - Plus / Minus: zoom
+          - Mouse wheel: zoom toward the cursor
+          - Drag the field: pan
+          - Click the field: add a star
+          - Use the Add 128 Stars and Reset buttons in the right panel.
+          '@ | Set-Content -Encoding utf8 dist\README.txt
+          Compress-Archive -Path dist\GAXLT.exe,dist\README.txt -DestinationPath dist\GAXLT-Windows-x64.zip -Force
+
+      - name: Publish GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: GAXLT Windows v1.0.${{ github.run_number }}
+          body: |
+            Windows x64 build of GAXLT - Galactic Gravity Lab.
+
+            Built with MSVC and C++20. The simulation test suite is run before publishing.
+            Download GAXLT.exe for the standalone app, or the ZIP for the portable package.
+          files: |
+            dist/GAXLT.exe
+            dist/GAXLT-Windows-x64.zip
+          make_latest: true
+          fail_on_unmatched_files: true
