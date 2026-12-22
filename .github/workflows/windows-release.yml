@@ -23,7 +23,7 @@ jobs:
         run: |
           if not exist build mkdir build
           if not exist dist mkdir dist
-          cl /nologo /std:c++20 /O2 /EHsc /W4 /DUNICODE /D_UNICODE main.cpp simulation.cpp /link /SUBSYSTEM:WINDOWS /OUT:dist\GAXLT.exe gdiplus.lib
+          cl /nologo /std:c++20 /O2 /EHsc /W4 /DUNICODE /D_UNICODE main.cpp simulation.cpp /link /SUBSYSTEM:WINDOWS /OUT:dist\GAXLT.exe gdiplus.lib user32.lib gdi32.lib
           if errorlevel 1 exit /b 1
 
       - name: Build and run simulation tests
